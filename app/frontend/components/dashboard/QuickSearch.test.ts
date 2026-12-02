@@ -13,6 +13,15 @@ const results = {
   agents: [],
   pullRequests: [{ id: 'acme/app#7', title: 'Add caption uploads', meta: 'app#7 · dana', link: '/github?pr=acme%2Fapp%237' }],
   tickets: [{ id: 'APP-1', title: 'Video player freezes', meta: 'APP-1 · To Do', link: '/jira?ticket=APP-1' }],
+  work: [],
+}
+const picks = {
+  agents: [],
+  pullRequests: [],
+  tickets: [],
+  work: [
+    { id: 'APP-3', title: 'Renewals stuck', meta: 'APP-3 · Size S · High', summary: 'Learners never asked to renew', expected: 'Run the one-off', link: '/jira?ticket=APP-3' },
+  ],
 }
 
 async function openSearch() {
@@ -77,7 +86,21 @@ describe('QuickSearch', () => {
 
     await type(input, 'c')
 
-    expect(fetch).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalledWith('/api/search?q=c', expect.anything())
+    search.unmount()
+  })
+
+  it("offers Find me work's top picks before you type, with what you'd do", async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(picks), { status: 200 })))
+    const { search, input } = await openSearch()
+
+    expect(document.querySelector('[role="listbox"] h4')!.textContent).toBe('Pick up next')
+    expect(document.querySelector('[role="option"]')!.textContent).toContain('Next: Run the one-off')
+    expect(document.querySelector('a[href="/jira/work"]')).not.toBeNull()
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await flushPromises()
+    expect(useNotificationLink().linked.value).toEqual({ type: 'ticket', key: 'APP-3', notificationId: undefined })
     search.unmount()
   })
 })

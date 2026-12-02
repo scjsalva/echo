@@ -8,7 +8,13 @@ class QuickSearchTest < ActiveSupport::TestCase
     JiraBoardTicket.create!(board_id: 1, key: "APP-2", data: { key: "APP-2", title: "Caption editor", status: "Done" })
   end
 
-  def search(query) = ClaudeCode::Session.stub(:live, []) { QuickSearch.call(query) }
+  WORK = [
+    { key: "APP-3", title: "Renewals stuck", size: "S", priority: "High", summary: "Learners never asked to renew", expected: "Run the one-off per customer" },
+    { key: "APP-1", title: "Video player freezes", size: "M", priority: nil, summary: "Captions freeze playback", expected: "Profile the caption renderer" },
+    { key: "APP-4", title: "Not summarised yet", summary: nil }
+  ].freeze
+
+  def search(query, work: []) = ClaudeCode::Session.stub(:live, []) { Jira::FindWork.stub(:list, { tickets: work }) { QuickSearch.call(query) } }
 
   test "finds PRs and tickets by title or description, titles first" do
     found = search("caption")
@@ -32,6 +38,22 @@ class QuickSearchTest < ActiveSupport::TestCase
   end
 
   test "a single character searches nothing" do
-    assert_equal({ agents: [], pull_requests: [], tickets: [] }, search("c"))
+    assert_equal({ agents: [], pull_requests: [], tickets: [], work: [] }, search("c"))
+  end
+
+  test "before you type, it offers Find me work's summarised picks in order" do
+    picks = search("", work: WORK)[:work]
+
+    assert_equal [ "APP-3", "APP-1" ], picks.pluck(:id)
+    assert_equal({ id: "APP-3", title: "Renewals stuck", meta: "APP-3 · Size S · High", summary: "Learners never asked to renew",
+                   expected: "Run the one-off per customer", link: "/jira?ticket=APP-3" }, picks.first)
+  end
+
+  test "finds work by what Claude said about it, and doesn't list it again as a ticket" do
+    assert_equal [ "APP-3" ], search("one-off customer", work: WORK)[:work].pluck(:id)
+
+    found = search("freezes", work: WORK)
+    assert_equal [ "APP-1" ], found[:work].pluck(:id)
+    assert_empty found[:tickets]
   end
 end

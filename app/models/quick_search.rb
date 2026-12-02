@@ -1,15 +1,19 @@
 # The overview's search: live agents by name, title and summary, PRs by title
-# and description, and Jira tickets by title and description. Every word has to
-# appear; matches in the title come first.
+# and description, Jira tickets by title and description, and tickets Find me
+# work summarised by what Claude said about them. Every word has to appear;
+# matches in the title come first. Before you type, it offers Find me work's top picks.
 module QuickSearch
   LIMIT = 5
   MIN_LENGTH = 2
 
   def self.call(query)
     words = query.to_s.downcase.split
-    return { agents: [], pull_requests: [], tickets: [] } if query.to_s.strip.length < MIN_LENGTH
+    work = self.work
+    return { agents: [], pull_requests: [], tickets: [], work: work.first(Jira::FindWork::TOP).map { it.except(:text) } } if query.to_s.strip.length < MIN_LENGTH
 
-    { agents: rank(agents, words), pull_requests: rank(pull_requests, words), tickets: rank(tickets, words) }
+    summarised = work.pluck(:id).to_set
+    { agents: rank(agents, words), pull_requests: rank(pull_requests, words),
+      tickets: rank(tickets.reject { summarised.include?(it[:id]) }, words), work: rank(work, words) }
   end
 
   def self.rank(items, words)
@@ -46,5 +50,13 @@ module QuickSearch
     known + board
   end
 
-  private_class_method :rank, :agents, :pull_requests, :tickets
+  # Up for grabs and summarised, in Find me work's order.
+  def self.work
+    Jira::FindWork.list[:tickets].select { it[:summary] }.map do |t|
+      { id: t[:key], title: t[:title], meta: [ t[:key], t[:size] && "Size #{t[:size]}", t[:priority] ].compact.join(" · "),
+        summary: t[:summary], expected: t[:expected], text: [ t[:summary], t[:expected] ].join(" "), link: "/jira?#{{ ticket: t[:key] }.to_query}" }
+    end
+  end
+
+  private_class_method :rank, :agents, :pull_requests, :tickets, :work
 end

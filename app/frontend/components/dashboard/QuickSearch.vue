@@ -5,8 +5,8 @@ import SourceBadge from '@/components/ui/SourceBadge.vue'
 import { useNotificationLink } from '@/composables/useNotificationLink'
 import { request } from '@/lib/api'
 
-interface Result { id: string; title: string; meta: string; link: string }
-interface Results { agents: Result[]; pullRequests: Result[]; tickets: Result[] }
+interface Result { id: string; title: string; meta: string; link: string; summary?: string; expected?: string }
+interface Results { agents: Result[]; pullRequests: Result[]; tickets: Result[]; work: Result[] }
 
 const DEBOUNCE_MS = 200
 const MIN_LENGTH = 2
@@ -14,18 +14,21 @@ const MIN_LENGTH = 2
 const open = ref(false)
 const query = ref('')
 const results = ref<Results | null>(null)
+const picks = ref<Result[]>([])
 const active = ref(0)
 const input = ref<HTMLInputElement>()
 const { openLink } = useNotificationLink()
 
 const groups = computed(() =>
-  results.value
+  (results.value
     ? [
         { label: 'Agents', badge: 'Agent', tone: 'default' as const, rows: results.value.agents },
         { label: 'Pull requests', badge: 'PR', tone: 'default' as const, rows: results.value.pullRequests },
         { label: 'Tickets', badge: 'Jira', tone: 'jira' as const, rows: results.value.tickets },
-      ].filter((group) => group.rows.length)
-    : [],
+        { label: 'Find me work', badge: 'Jira', tone: 'jira' as const, rows: results.value.work },
+      ]
+    : [{ label: 'Pick up next', badge: 'Jira', tone: 'jira' as const, rows: picks.value }]
+  ).filter((group) => group.rows.length),
 )
 const rows = computed(() => groups.value.flatMap((group) => group.rows))
 
@@ -49,8 +52,16 @@ watch(query, (value) => {
 })
 onBeforeUnmount(() => clearTimeout(timer))
 
+// Before you type, Find me work's top picks, fresh each time it opens.
+async function loadPicks() {
+  const found = await request<Results>('GET', '/api/search?q=').catch(() => null)
+  picks.value = found?.work ?? []
+  if (!results.value) active.value = 0
+}
+
 async function show() {
   open.value = true
+  loadPicks()
   await nextTick()
   input.value?.focus()
 }
@@ -130,7 +141,7 @@ function move(step: number) {
             />
           </label>
           <div role="listbox" aria-label="Search results" class="max-h-[60vh] overflow-y-auto p-2">
-            <p v-if="!results" class="px-3 py-3 text-[13px] text-faint">Agents by title and summary, PRs and tickets by title and description.</p>
+            <p v-if="!results && !picks.length" class="px-3 py-3 text-[13px] text-faint">Agents by title and summary, PRs and tickets by title and description.</p>
             <p v-else-if="!rows.length" class="px-3 py-3 text-[13px] text-faint">No matches.</p>
             <section v-for="group in groups" :key="group.label" :aria-label="group.label" class="mb-1">
               <h4 class="px-3 pt-2 pb-1.5 font-mono text-[11px] tracking-[0.1em] text-faint uppercase">{{ group.label }}</h4>
@@ -148,9 +159,12 @@ function move(step: number) {
                 <span class="grid min-w-0 gap-0.5">
                   <span class="truncate text-[13.5px] font-medium">{{ row.title }}</span>
                   <span class="truncate text-[12px] text-muted">{{ row.meta }}</span>
+                  <span v-if="row.summary" class="line-clamp-2 text-[12px] text-muted">{{ row.summary }}</span>
+                  <span v-if="row.expected" class="truncate text-[12px] text-faint">Next: {{ row.expected }}</span>
                 </span>
               </button>
             </section>
+            <a v-if="!results && picks.length" href="/jira/work" class="block px-3 pt-1 pb-2 text-[12.5px] text-accent hover:underline">All of Find me work →</a>
           </div>
         </div>
       </Transition>
