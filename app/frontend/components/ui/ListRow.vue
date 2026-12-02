@@ -6,7 +6,8 @@ defineEmits<{ select: [] }>()
 <template>
   <button
     type="button"
-    class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 border-t border-line-soft px-4 py-3 text-left first:border-t-0 hover:bg-subtle"
+    data-nav-row
+    class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 border-t border-line-soft px-4 py-3 text-left outline-none first:border-t-0 hover:bg-subtle focus-visible:bg-subtle focus-visible:shadow-[inset_2px_0_0_var(--color-accent)]"
     @click="$emit('select')"
   >
     <span class="flex min-h-5 items-center"><slot name="lead" /></span>

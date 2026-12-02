@@ -19,6 +19,6 @@ async function back() {
   <div role="status" class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-line bg-subtle px-4 py-2.5 text-[13px]">
     <PhMoon :size="15" class="text-accent" />
     <span class="mr-auto"><span class="font-medium">Away until {{ backAt(until) }}.</span> <span class="text-muted">Notifications are paused.</span></span>
-    <BaseButton size="sm" @click="back">I'm back</BaseButton>
+    <BaseButton size="sm" data-shortcut="." @click="back">I'm back</BaseButton>
   </div>
 </template>

@@ -35,7 +35,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside))
 
 <template>
   <div v-if="!props.away.until" ref="root" class="sm:relative" @keydown.esc="open = false">
-    <button type="button" :class="linkClass" aria-label="Away" :aria-expanded="open" @click="open = !open">
+    <button type="button" :class="linkClass" aria-label="Away" data-shortcut="." :aria-expanded="open" @click="open = !open">
       <PhMoon :size="15" />
     </button>
     <div v-if="open" role="dialog" aria-label="Away" class="absolute top-full right-0 z-30 mt-2 grid w-72 gap-3 rounded-lg border border-line bg-surface p-4 text-left shadow-xl">

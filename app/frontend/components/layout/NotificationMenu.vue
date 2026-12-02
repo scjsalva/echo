@@ -205,6 +205,8 @@ onBeforeUnmount(() => {
     <a
       href="/inbox"
       :class="linkClass"
+      data-shortcut="n"
+      data-shortcut-focus
       :aria-expanded="open"
       :aria-label="`Notifications: ${props.shell.waitingCount} waiting, ${unreadCount} unread`"
     >
@@ -228,7 +230,7 @@ onBeforeUnmount(() => {
           <h4 class="border-b border-line-soft bg-subtle px-4 py-1.5 text-[11px] font-medium tracking-[0.07em] text-faint uppercase">{{ section.label }}</h4>
           <ul>
             <li v-for="row in section.rows" :key="row.id" class="border-b border-line-soft">
-              <button type="button" class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 px-4 py-2.5 text-left hover:bg-subtle" @click="choose(row)">
+              <button type="button" data-nav-row class="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2.5 px-4 py-2.5 text-left outline-none hover:bg-subtle focus-visible:bg-subtle" @click="choose(row)">
                 <SourceBadge :tone="row.source === 'jira' ? 'jira' : 'default'">{{ sourceBadge[row.source] }}</SourceBadge>
                 <span class="grid min-w-0 gap-0.5">
                   <span :class="['text-[13px] wrap-anywhere transition-colors duration-700', row.unread || row.waiting ? 'font-semibold' : 'font-medium text-muted']">{{ row.title }}</span>

@@ -77,7 +77,15 @@ const STATUS: Record<Agent['status'], { label: string; tone: 'ok' | 'warn' | 'ne
           </tbody>
           <tbody v-for="[group, agents] in groups" :key="group">
             <tr><td colspan="9" class="bg-canvas py-1.5! text-[11px] tracking-[0.07em] text-faint uppercase">{{ group }}</td></tr>
-            <tr v-for="agent in agents" :key="agent.id" class="cursor-pointer hover:bg-subtle" @click="open({ type: 'agent', id: agent.id })">
+            <tr
+              v-for="agent in agents"
+              :key="agent.id"
+              data-nav-row
+              tabindex="0"
+              class="cursor-pointer outline-none hover:bg-subtle focus-visible:bg-subtle"
+              @click="open({ type: 'agent', id: agent.id })"
+              @keydown.enter="open({ type: 'agent', id: agent.id })"
+            >
               <td>
                 <span class="flex flex-wrap items-center gap-2 text-[13px] font-medium">
                   <StatusDot :status="agent.status" /><AgentName :agent="agent" />

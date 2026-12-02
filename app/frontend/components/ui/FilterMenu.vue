@@ -40,7 +40,7 @@ const pill = (on: boolean) => [
 
 <template>
   <div class="sm:relative" @mouseenter="show" @mouseleave="hide" @focusin="show" @focusout="hide" @keydown.esc="open = false">
-    <button type="button" :class="[pill(active > 0), 'inline-flex items-center gap-1.5']" :aria-expanded="open" aria-haspopup="dialog" @click="open = !open">
+    <button type="button" :class="[pill(active > 0), 'inline-flex items-center gap-1.5']" :aria-expanded="open" aria-haspopup="dialog" data-shortcut="f" @click="open = !open">
       <PhFunnel :size="13" :weight="active ? 'fill' : 'regular'" /> Filters
       <span v-if="active" class="font-mono text-[11px] opacity-70">{{ active }}</span>
     </button>

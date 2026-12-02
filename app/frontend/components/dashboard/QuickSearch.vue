@@ -89,6 +89,7 @@ function move(step: number) {
       class="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] text-faint hover:border-accent/50 hover:text-muted sm:w-52"
       :aria-label="`Search agents, PRs and tickets (${SHORTCUT})`"
       aria-haspopup="dialog"
+      data-shortcut="/"
       @click="show"
     >
       <PhMagnifyingGlass :size="14" />

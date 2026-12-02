@@ -4,7 +4,7 @@ const model = defineModel<T>({ required: true })
 </script>
 
 <template>
-  <div role="radiogroup" :aria-label="label" class="flex flex-wrap gap-1.5">
+  <div role="radiogroup" :aria-label="label" data-shortcut-tabs class="flex flex-wrap gap-1.5">
     <button
       v-for="option in options"
       :key="option.value"

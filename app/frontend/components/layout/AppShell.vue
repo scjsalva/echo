@@ -15,6 +15,8 @@ import EchoLogo from './EchoLogo.vue'
 import FirstRunBanner from './FirstRunBanner.vue'
 import ToastHost from './ToastHost.vue'
 import WakeOverlay from './WakeOverlay.vue'
+import ShortcutsHelp from './ShortcutsHelp.vue'
+import { installShortcuts } from '@/lib/shortcuts'
 import { useOptionalDashboard } from '@/composables/useDashboard'
 import { useNotificationLink } from '@/composables/useNotificationLink'
 import { request } from '@/lib/api'
@@ -72,6 +74,8 @@ onMounted(() => {
   window.addEventListener('hashchange', openFromHash)
 })
 onBeforeUnmount(() => window.removeEventListener('hashchange', openFromHash))
+const uninstallShortcuts = installShortcuts()
+onBeforeUnmount(uninstallShortcuts)
 const fallback = (target: NonNullable<typeof linked.value>) =>
   target.type === 'agent'
     ? `/agents?agent=${encodeURIComponent(target.id)}`
@@ -127,6 +131,7 @@ const iconLink = 'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12
     <ToastHost />
     <AlertStack />
     <WakeOverlay />
+    <ShortcutsHelp />
     <LinkedDrawer v-if="linked" :key="JSON.stringify(linked)" :target="linked" :fallback="fallback(linked)" @closed="close" />
   </div>
 </template>
