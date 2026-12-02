@@ -164,7 +164,7 @@ function move(step: number) {
                 </span>
               </button>
             </section>
-            <a v-if="!results && picks.length" href="/jira/work" class="block px-3 pt-1 pb-2 text-[12.5px] text-accent hover:underline">All of Find me work →</a>
+            <a v-if="!results && picks.length" href="/jira/work" class="block px-3 pt-1 pb-2 text-[12.5px] text-accent hover:underline">See everything that's up for grabs →</a>
           </div>
         </div>
       </Transition>
