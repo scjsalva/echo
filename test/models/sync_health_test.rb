@@ -71,6 +71,21 @@ class SyncWatchdogTest < ActiveJob::TestCase
     assert stopped
   end
 
+  test "keeps the running Echo when a fresh copy can't start, and says why" do
+    failed = [ "", "/ruby/bundled_gems.rb:82:in 'Kernel.require': dlopen(openssl.bundle): Library not loaded: libssl.3.dylib (LoadError)\n\tfrom bin/rails:4\n", Struct.new(:success?, :exitstatus).new(false, 1) ]
+    quietly(booted: 2.hours.ago, boots: false) do |restart_file|
+      SyncHealth.record("github", "last_attempt_at" => 40.minutes.ago.iso8601)
+      CommandRunner.stub(:capture, failed) { SyncWatchdog.check }
+
+      assert_not restart_file.exist?
+      assert_equal [ "Echo can't restart" ], Attention.items.pluck(:title)
+      assert_match "Library not loaded: libssl.3.dylib (LoadError)", Attention.items.first[:message]
+    end
+
+    BootCheck.clear
+    assert_empty BootCheck.problems
+  end
+
   test "doesn't restart a server that's only just started" do
     quietly(booted: 1.minute.ago) do |restart_file|
       SyncHealth.record("github", "last_attempt_at" => 2.hours.ago.iso8601)
@@ -80,8 +95,16 @@ class SyncWatchdogTest < ActiveJob::TestCase
   end
 
   # The scheduler is running, so only the restart check has anything to do.
-  def quietly(booted:)
+  def quietly(booted:, boots: true)
     restart_file = Pathname(Dir.mktmpdir).join("restart.txt")
+    stub_boot(boots) { quietly_with(restart_file, booted:) { yield restart_file } }
+  end
+
+  def stub_boot(boots, &)
+    boots ? BootCheck.stub(:passes?, true, &) : yield
+  end
+
+  def quietly_with(restart_file, booted:)
     SyncWatchdog.stub(:restart_file, restart_file) do
       SyncWatchdog.stub(:release_orphans, nil) do
         SyncHealth.stub(:last_scheduled_at, 10.seconds.ago) do

@@ -10,6 +10,7 @@ module Notifier
     { id: "agent.blocked", group: "Agents", label: "An agent is waiting on you", waiting: true },
     { id: "agent.review_done", group: "Agents", label: "An AI review of a PR finishes" },
     { id: "system.review_reminder", group: "System", label: "Review reminder" },
+    { id: "system.attention", group: "System", label: "Echo needs you to sign in again or fix something" },
     { id: "github.ready_for_review", group: "System", label: "A teammate's PR is ready for review" },
     { id: "github.review_requested", group: "GitHub", label: "Review requested from you", waiting: true },
     { id: "github.mention", group: "GitHub", label: "You or your team are mentioned", waiting: true },
@@ -135,6 +136,7 @@ module Notifier
         notification: two_lines(title: "Waiting on you", subtitle: item[:label], message: [ item[:title], item[:actor] ].compact.join(" · "),
           url: link(item[:ref])) }
     end
+    waiting += attention
     waiting += review_reminder(dashboard)
     waiting += looks_ready(dashboard)
     waiting += finished_ai_reviews
@@ -157,6 +159,17 @@ module Notifier
       { key: "jira-notification-#{n[:id]}",
         notification: two_lines(title: "Jira · #{n[:key]}", message: Jira::NotificationText.for(kind: n[:kind], actor: n[:actor], body: n[:body]),
           url: link(ticket_key: n[:key], notification_id: n[:id])) }
+    end
+  end
+
+  # Sent once each: a lapsed sign-in until a sync works again, an expiring one per expiry date.
+  def self.attention
+    return [] if scope == "custom" && !enabled_types.include?("system.attention")
+
+    Attention.items.map do |item|
+      { key: "system-attention-#{item[:id]}",
+        notification: two_lines(title: item[:title], subtitle: "Echo", message: [ item[:message], item[:command] && "Run: #{item[:command]}" ].compact.join(" "),
+          url: "#{DesktopNotification.base_url}/settings#connections") }
     end
   end
 
@@ -219,5 +232,5 @@ module Notifier
 
   def self.setting(key) = Setting[key] || DEFAULTS.fetch(key)
 
-  private_class_method :source_of, :from_agent?, :candidates, :review_reminder, :finished_ai_reviews, :looks_ready, :two_lines, :link, :setting
+  private_class_method :source_of, :from_agent?, :candidates, :attention, :review_reminder, :finished_ai_reviews, :looks_ready, :two_lines, :link, :setting
 end

@@ -262,6 +262,8 @@ export interface ShellProps {
   keepAwake?: string | null
   /** When you're back if you're away, and when "Rest of today" would end. */
   away?: { until: string | null; restOfToday: string }
+  /** Problems with Echo itself only you can fix: a lapsed or expiring sign-in, a blocked restart. */
+  attention?: { id: string; title: string; message: string; command: string | null }[]
   /** The Mac's local network address, for opening Echo on a phone. */
   lanIp?: string | null
   updatedAt: string

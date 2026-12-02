@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { PhCoffee, PhGear } from '@phosphor-icons/vue'
 import BaseTooltip from '@/components/ui/BaseTooltip.vue'
 import AlertStack from './AlertStack.vue'
+import AttentionBanner from './AttentionBanner.vue'
 import AwayBanner from './AwayBanner.vue'
 import AwayMenu from './AwayMenu.vue'
 import LinkedDrawer from './LinkedDrawer.vue'
@@ -117,6 +118,7 @@ const iconLink = 'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12
       </div>
     </header>
 
+    <AttentionBanner v-if="shell.attention?.length" :items="shell.attention" />
     <AwayBanner v-if="shell.away?.until" :until="shell.away.until" />
     <FirstRunBanner v-if="showFirstRun && shell.missingConnections.length" :missing="shell.missingConnections" />
     <slot />

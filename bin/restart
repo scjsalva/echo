@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Restarts the running Echo, but only once a fresh copy has started: if something
+# outside Echo broke (e.g. Ruby can't load a library after a Homebrew upgrade), the
+# running one is kept rather than replaced by one that can't start.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+if ! output=$(bin/rails runner 'exit 0' 2>&1); then
+  echo "A fresh copy of Echo didn't start, so the running one was kept:"
+  echo "$output" | grep -m1 -i error || echo "$output" | head -3
+  exit 1
+fi
+touch tmp/restart.txt
+echo "Restarting Echo"

@@ -208,6 +208,15 @@ class NotifierTest < ActiveSupport::TestCase
     assert_equal 1, @sent.size
   end
 
+  test "tells you once when a sign-in lapses" do
+    Setting[Notifier::SEEDED] = "1"
+    item = { id: "jira-signed-out-1", title: "Jira is signed out", message: "Jira sync is failing because the sign-in expired.", command: "acli jira auth login --web" }
+
+    Attention.stub(:items, [ item ]) { 2.times { Notifier.deliver_new(dashboard) } }
+
+    assert_equal [ [ "Jira is signed out", "", "Echo · Jira sync is failing because the sign-in expired. Run: acli jira auth login --web", "Glass.aiff", "#{DesktopNotification.base_url}/settings#connections" ] ], @sent
+  end
+
   test "rejects unknown notification types" do
     assert_raises(ArgumentError) { Notifier.update(types: %w[github.everything]) }
   end

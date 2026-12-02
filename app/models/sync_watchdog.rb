@@ -82,6 +82,8 @@ module SyncWatchdog
   def self.restart
     Rails.logger.warn("Sync watchdog: no sync has started for #{RESTART_AFTER.inspect}; restarting Echo")
     Setting[RESTARTED] = Time.current.iso8601
+    return Rails.logger.warn("Sync watchdog: a fresh copy of Echo didn't start; keeping this one") unless BootCheck.passes?
+
     FileUtils.touch(restart_file)
   end
 

@@ -41,6 +41,7 @@ class Dashboard
       live: ClaudeCode::Hooks.installed?,
       keep_awake: KeepAwake.current,
       away: Away.props,
+      attention: Attention.items,
       lan_ip: LanAddress.ip,
       updated_at: Time.current
     }
