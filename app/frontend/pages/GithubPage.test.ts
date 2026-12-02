@@ -4,6 +4,9 @@ import GithubPage from './GithubPage.vue'
 import fixture from '@/test/overview.fixture.json'
 import type { GithubPageProps, PullRequest } from '@/types/dashboard'
 
+// The Filters menu, not the header's search, which opens a dialog too.
+const filtersButton = (page: ReturnType<typeof mount>) => page.findAll('button[aria-haspopup="dialog"]').find((b) => b.text().startsWith('Filters'))!
+
 const prs = fixture.pullRequests as unknown as PullRequest[]
 const props = (overrides: Partial<GithubPageProps> = {}): GithubPageProps => ({
   shell: fixture.shell as GithubPageProps['shell'], agents: [], connected: true, syncedAt: new Date().toISOString(),
@@ -33,14 +36,14 @@ describe('GithubPage', () => {
     const page = mount(GithubPage, { props: props() })
     await flushPromises()
     await click(page, 'My PRs')
-    await page.find('button[aria-haspopup="dialog"]').trigger('click')
+    await filtersButton(page).trigger('click')
     await page.findAll('[aria-label="Filters"] button').find((b) => b.text().startsWith('Draft'))!.trigger('click')
     await flushPromises()
 
     const draft = prs.find((pr) => pr.mine && pr.draft)!
     expect(page.text()).toContain(draft.title)
     expect(page.text()).not.toContain(prs.find((pr) => pr.mine && !pr.draft)!.title)
-    expect(page.find('button[aria-haspopup="dialog"]').text()).toBe('Filters 1')
+    expect(filtersButton(page).text()).toBe('Filters 1')
 
     await page.findAll('[aria-label="Filters"] button').find((b) => b.text().startsWith('Draft'))!.trigger('click')
     expect(page.text()).toContain(prs.find((pr) => pr.mine && !pr.draft)!.title)
@@ -52,7 +55,7 @@ describe('GithubPage', () => {
     await flushPromises()
 
     expect(page.find('[role="radio"][aria-checked="true"]').text()).toContain('Team')
-    expect(page.find('button[aria-haspopup="dialog"]').text()).toBe('Filters 1')
+    expect(filtersButton(page).text()).toBe('Filters 1')
     const titles = page.findAll('button').map((b) => b.text()).filter((t) => prs.some((pr) => t.includes(pr.title)))
     expect(titles.length).toBeGreaterThan(0)
     expect(titles.every((t) => t.includes('mchen'))).toBe(true)
@@ -62,7 +65,7 @@ describe('GithubPage', () => {
     const page = mount(GithubPage, { props: props() })
     await flushPromises()
     await click(page, 'Team')
-    await page.find('button[aria-haspopup="dialog"]').trigger('click')
+    await filtersButton(page).trigger('click')
     await page.findAll('[aria-label="Filters"] button').find((b) => b.text().startsWith('Ready for review'))!.trigger('click')
     await page.find('input[type="search"]').setValue('fix')
 

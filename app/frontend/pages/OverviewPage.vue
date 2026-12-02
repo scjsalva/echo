@@ -18,7 +18,7 @@ provideDrawer()
 </script>
 
 <template>
-  <AppShell :shell="data.shell" :refresh-failed="refreshFailed" search>
+  <AppShell :shell="data.shell" :refresh-failed="refreshFailed">
     <div class="grid grid-cols-[minmax(0,1fr)] items-start gap-7 lg:grid-cols-[minmax(0,1fr)_320px]">
       <main class="grid min-w-0 gap-7">
         <StatsStrip :stats="data.stats" />

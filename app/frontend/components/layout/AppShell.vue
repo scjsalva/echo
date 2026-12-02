@@ -29,8 +29,6 @@ const props = withDefaults(defineProps<{
   showFirstRun?: boolean
   /** The page fills the screen itself (the Jira board), so only a little room is left below it. */
   fill?: boolean
-  /** Shows the search beside Echo's name. */
-  search?: boolean
 }>(), {
   trail: () => [],
   showFirstRun: true,
@@ -101,9 +99,9 @@ const iconLink = 'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12
           <span class="text-faint">/</span>
           <h1 class="text-[15px] font-medium text-muted">{{ title }}</h1>
         </template>
-        <QuickSearch v-if="search" class="ml-2" />
       </nav>
 
+      <QuickSearch />
       <div class="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-[3px] sm:relative">
         <HealthStatus :updated-at="shell.updatedAt" :refresh-failed="refreshFailed" />
         <BaseTooltip v-if="shell.keepAwake" :text="`Keeping the computer awake: ${shell.keepAwake}. Change it in Settings → General.`" placement="bottom">

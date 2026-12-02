@@ -4,6 +4,9 @@ import JiraPage from './JiraPage.vue'
 import fixture from '@/test/overview.fixture.json'
 import type { JiraBoards, JiraPageProps, JiraTicket } from '@/types/dashboard'
 
+// The Filters menu, not the header's search, which opens a dialog too.
+const filtersButton = (page: ReturnType<typeof mount>) => page.findAll('button[aria-haspopup="dialog"]').find((b) => b.text().startsWith('Filters'))!
+
 const ticket = (key: string, overrides: Partial<JiraTicket>): JiraTicket => ({
   key, url: `https://x/browse/${key}`, title: `Ticket ${key}`, type: 'Bug', status: 'Doing', category: 'in_progress',
   priority: 'P3', assignee: 'Sam Lee', reporter: 'Dana', sprint: null, description: '', updated: null,
@@ -65,9 +68,9 @@ describe('JiraPage', () => {
 
     expect(page.text()).toContain('Elsewhere')
     expect(page.text()).not.toContain('Next up')
-    expect(page.find('button[aria-haspopup="dialog"]').text()).toBe('Filters 1')
+    expect(filtersButton(page).text()).toBe('Filters 1')
 
-    await page.find('button[aria-haspopup="dialog"]').trigger('click')
+    await filtersButton(page).trigger('click')
     const sprint = (label: string) => page.findAll('[aria-label="Sprint"] button').find((b) => b.text().startsWith(label))!
     await sprint('Sprint 9').trigger('click')
     await sprint('No sprint').trigger('click')
@@ -78,7 +81,7 @@ describe('JiraPage', () => {
   it('keeps Assigned to me and your name under Assignee in step, both ways', async () => {
     const page = mount(JiraPage, { props: props() })
     const toggle = () => page.find('button[aria-pressed]')
-    await page.find('button[aria-haspopup="dialog"]').trigger('click')
+    await filtersButton(page).trigger('click')
     const me = () => page.findAll('[aria-label="Assignee"] button').find((b) => b.text().startsWith('Me'))!
 
     await toggle().trigger('click')
@@ -93,7 +96,7 @@ describe('JiraPage', () => {
 
   it("has no Sprint filter on a board without sprints", async () => {
     const page = mount(JiraPage, { props: props() })
-    await page.find('button[aria-haspopup="dialog"]').trigger('click')
+    await filtersButton(page).trigger('click')
     expect(page.find('[aria-label="Sprint"]').exists()).toBe(false)
   })
 
@@ -104,11 +107,11 @@ describe('JiraPage', () => {
     expect(page.text()).not.toContain('Fix login')
 
     await page.find('button[aria-pressed]').trigger('click')
-    await page.find('button[aria-haspopup="dialog"]').trigger('click')
+    await filtersButton(page).trigger('click')
     await page.findAll('[aria-label="Filters"] button').find((b) => b.text().startsWith('Story'))!.trigger('click')
     expect(page.text()).toContain('Speed up export')
     expect(page.text()).not.toContain('Check the release')
-    expect(page.find('button[aria-haspopup="dialog"]').text()).toBe('Filters 1')
+    expect(filtersButton(page).text()).toBe('Filters 1')
   })
 
   it("lands on the Overview's links: yours, and unassigned", async () => {
@@ -145,14 +148,14 @@ describe('JiraPage', () => {
   it('keeps the filters in the address bar, so a reload shows the same board, and a link from the Overview starts clean', async () => {
     const page = mount(JiraPage, { props: props() })
     await page.find('button[aria-pressed]').trigger('click')
-    await page.find('button[aria-haspopup="dialog"]').trigger('click')
+    await filtersButton(page).trigger('click')
     await page.findAll('[aria-label="Filters"] button').find((b) => b.text().startsWith('Story'))!.trigger('click')
     expect(new URLSearchParams(location.search).get('assignee')).toBe('me')
     expect(new URLSearchParams(location.search).get('type')).toBe('Story')
     page.unmount()
 
     const reloaded = mount(JiraPage, { props: props() })
-    expect(reloaded.find('button[aria-haspopup="dialog"]').text()).toBe('Filters 2')
+    expect(filtersButton(reloaded).text()).toBe('Filters 2')
     expect(reloaded.text()).not.toContain('Fix login')
     reloaded.unmount()
 
@@ -160,7 +163,7 @@ describe('JiraPage', () => {
     const linked = mount(JiraPage, { props: props() })
     await flushPromises()
     expect(linked.text()).toContain('Fix login')
-    expect(linked.find('button[aria-haspopup="dialog"]').text()).toBe('Filters 1')
+    expect(filtersButton(linked).text()).toBe('Filters 1')
     expect(location.search).toBe('?assignee=unassigned')
   })
 

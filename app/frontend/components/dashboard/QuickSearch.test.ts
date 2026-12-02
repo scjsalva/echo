@@ -50,6 +50,25 @@ describe('QuickSearch', () => {
     search.unmount()
   })
 
+  it('opens with the shortcut, and keeps what you searched for next time', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(results), { status: 200 })))
+    const search = mount(QuickSearch, { attachTo: document.body })
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, ctrlKey: true }))
+    await flushPromises()
+    const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')!
+    await type(input, 'caption')
+    document.querySelector<HTMLButtonElement>('[role="option"]')!.click()
+    await flushPromises()
+
+    await search.find('button').trigger('click')
+    await flushPromises()
+    expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')!.value).toBe('caption')
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(2)
+    search.unmount()
+  })
+
   it("doesn't search a single character", async () => {
     vi.useFakeTimers()
     const fetch = vi.fn()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PhMagnifyingGlass } from '@phosphor-icons/vue'
 import SourceBadge from '@/components/ui/SourceBadge.vue'
 import { useNotificationLink } from '@/composables/useNotificationLink'
@@ -55,10 +55,22 @@ async function show() {
   input.value?.focus()
 }
 
+// What you searched stays for next time, e.g. to try another result after opening one.
 function close() {
   open.value = false
-  query.value = ''
 }
+
+// ⌘K (Ctrl+K off a Mac) opens it from anywhere on the page, and closes it again.
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform)
+const SHORTCUT = MAC ? '⌘K' : 'Ctrl K'
+function shortcut(event: KeyboardEvent) {
+  if (event.key.toLowerCase() !== 'k' || !(MAC ? event.metaKey : event.ctrlKey)) return
+  event.preventDefault()
+  if (open.value) close()
+  else show()
+}
+onMounted(() => document.addEventListener('keydown', shortcut))
+onBeforeUnmount(() => document.removeEventListener('keydown', shortcut))
 
 function choose(row: Result) {
   close()
@@ -74,13 +86,14 @@ function move(step: number) {
   <div>
     <button
       type="button"
-      class="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12.5px] text-faint hover:border-accent/50 hover:text-muted sm:w-56"
-      aria-label="Search agents, PRs and tickets"
+      class="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-[12.5px] text-faint hover:border-accent/50 hover:text-muted sm:w-52"
+      :aria-label="`Search agents, PRs and tickets (${SHORTCUT})`"
       aria-haspopup="dialog"
       @click="show"
     >
       <PhMagnifyingGlass :size="14" />
-      <span class="hidden sm:inline">Search</span>
+      <span class="hidden flex-1 text-left sm:inline">Search</span>
+      <kbd class="hidden rounded border border-line px-1 font-sans text-[11px] sm:inline">{{ SHORTCUT }}</kbd>
     </button>
 
     <Teleport to="body">
