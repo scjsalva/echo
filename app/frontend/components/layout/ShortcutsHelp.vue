@@ -35,6 +35,19 @@ const GROUPS = [
       { keys: ['t'], label: "Show the agent's terminal" },
     ],
   },
+  {
+    label: 'Reviewing a PR',
+    keys: [
+      { keys: ['j', 'k'], label: 'Next and previous comment' },
+      { keys: ['c'], label: 'Commit or uncommit it' },
+      { keys: ['e'], label: 'Edit it' },
+      { keys: ['a'], label: 'Ask AI about it' },
+      { keys: ['w'], label: 'Rewrite it in your words' },
+      { keys: ['d'], label: 'Remove it' },
+      { keys: ['s'], label: 'Send the review' },
+      { keys: [MAC ? '⌘ Enter' : 'Ctrl Enter'], label: 'Save while editing' },
+    ],
+  },
 ]
 
 const show = () => (open.value = true)

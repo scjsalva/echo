@@ -2,7 +2,8 @@
  * Echo's single-key shortcuts, one listener for the whole page. Elements say
  * which key presses them (data-shortcut="f"; data-shortcut-focus to focus
  * rather than click), list rows are data-nav-row for j/k, and a page's tabs are
- * data-shortcut-tabs for 1–9. Keys are ignored while you type, and the topmost
+ * data-shortcut-tabs for 1–9. A key marked data-shortcut-row only acts on the
+ * row you've moved to, e.g. a review comment's Commit. Keys are ignored while you type, and the topmost
  * layer wins: an open drawer or menu before the page under it. In a drawer
  * opened from a list, j/k open the next or previous item in that list.
  */
@@ -84,7 +85,10 @@ function pressTab(index: number) {
 }
 
 function press(key: string) {
-  const target = find(`[data-shortcut=${JSON.stringify(key)}]`).at(-1)
+  const selector = `[data-shortcut=${JSON.stringify(key)}]`
+  const row = document.activeElement?.closest('[data-nav-row]')
+  const inRow = row ? [...row.querySelectorAll<HTMLElement>(selector)].filter(visible).at(-1) : undefined
+  const target = inRow ?? find(selector).filter((el) => !el.hasAttribute('data-shortcut-row')).at(-1)
   if (!target) return false
   if (target.hasAttribute('data-shortcut-focus')) target.focus()
   else target.click()

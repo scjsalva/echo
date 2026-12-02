@@ -44,8 +44,10 @@ function ask() {
 <template>
   <article
     ref="card"
+    data-nav-row
+    tabindex="0"
     :class="[
-      'grid scroll-mt-4 gap-2 rounded-lg border bg-surface px-3 py-2.5 font-sans shadow-sm',
+      'grid scroll-mt-4 gap-2 rounded-lg border bg-surface px-3 py-2.5 font-sans shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-accent',
       comment.state === 'committed' ? 'border-ok/50' : comment.state === 'sent' ? 'border-line opacity-80' : comment.author === 'ai' ? 'ai-border' : 'border-accent/40',
     ]"
   >
@@ -114,29 +116,33 @@ function ask() {
         variant="primary"
         :disabled="!comment.body"
         :tooltip="comment.body ? 'Include it when you send the review' : `Write the ${comment.threadId ? 'reply' : 'comment'} first`"
+        data-shortcut="c"
+        data-shortcut-row
         @click="emit('update', { state: 'committed' })"
       >
         <PhCheck :size="13" /> Commit
       </BaseButton>
-      <BaseButton v-else size="sm" tooltip="Keep it out of the review for now" @click="emit('update', { state: 'staged' })">
+      <BaseButton v-else size="sm" tooltip="Keep it out of the review for now" data-shortcut="c" data-shortcut-row @click="emit('update', { state: 'staged' })">
         <PhArrowUUpLeft :size="13" /> Uncommit
       </BaseButton>
       <BaseButton v-if="comment.threadId" size="sm" :disabled="!comment.body" tooltip="Posts this reply on GitHub now, without waiting for the review" @click="emit('sendNow')">
         <PhPaperPlaneTilt :size="13" /> Send now
       </BaseButton>
-      <BaseButton size="sm" @click="editing = true"><PhPencilSimple :size="13" /> Edit</BaseButton>
-      <BaseButton size="sm" class="ai-border" :disabled="comment.asking" @click="asking = !asking"><PhSparkle :size="13" weight="fill" class="ai-icon" /> Ask AI</BaseButton>
+      <BaseButton size="sm" data-shortcut="e" data-shortcut-row @click="editing = true"><PhPencilSimple :size="13" /> Edit</BaseButton>
+      <BaseButton size="sm" class="ai-border" :disabled="comment.asking" data-shortcut="a" data-shortcut-row @click="asking = !asking"><PhSparkle :size="13" weight="fill" class="ai-icon" /> Ask AI</BaseButton>
       <BaseButton
         v-if="rewrite?.skill.value && comment.body"
         size="sm"
         class="ai-border"
         :disabled="comment.asking"
         :tooltip="`Rewrites it with your ${rewrite.skill.value} skill. The draft shows below, ready to use.`"
+        data-shortcut="w"
+        data-shortcut-row
         @click="rewrite.comment(comment.id)"
       >
         <PhSparkle :size="13" weight="fill" class="ai-icon" /> Rewrite
       </BaseButton>
-      <BaseButton size="sm" :tooltip="`Drop this ${comment.threadId ? 'reply' : 'comment'}`" @click="emit('update', { state: 'removed' })"><PhTrash :size="13" /> Remove</BaseButton>
+      <BaseButton size="sm" :tooltip="`Drop this ${comment.threadId ? 'reply' : 'comment'}`" data-shortcut="d" data-shortcut-row @click="emit('update', { state: 'removed' })"><PhTrash :size="13" /> Remove</BaseButton>
     </footer>
   </article>
 </template>

@@ -66,6 +66,23 @@ describe('shortcuts', () => {
     expect(page).not.toHaveBeenCalled()
   })
 
+  it("a row's own keys only act on the row you've moved to", () => {
+    document.body.innerHTML =
+      '<article data-nav-row tabindex="0" id="one"><button data-shortcut="d" data-shortcut-row id="d1"></button></article>' +
+      '<article data-nav-row tabindex="0" id="two"><button data-shortcut="d" data-shortcut-row id="d2"></button></article>'
+    const [first, second] = [vi.fn(), vi.fn()]
+    document.getElementById('d1')!.onclick = first
+    document.getElementById('d2')!.onclick = second
+
+    press('d')
+    expect(second).not.toHaveBeenCalled()
+
+    press('j')
+    press('d')
+    expect(first).toHaveBeenCalled()
+    expect(second).not.toHaveBeenCalled()
+  })
+
   it('switches tabs with numbers', () => {
     document.body.innerHTML = '<div data-shortcut-tabs><button role="radio" id="one"></button><button role="radio" id="two"></button></div>'
     const second = vi.fn()

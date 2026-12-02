@@ -209,7 +209,7 @@ async function send(event: 'comment' | 'approve' | 'request_changes', body: stri
                 />
               </div>
               <div class="sm:relative">
-                <BaseButton variant="primary" :aria-expanded="sending" @click="sending = !sending">
+                <BaseButton variant="primary" :aria-expanded="sending" data-shortcut="s" @click="sending = !sending">
                   <PhPaperPlaneTilt :size="14" /> Send review <PhCaretDown :size="12" weight="bold" />
                 </BaseButton>
                 <SendReviewDialog
