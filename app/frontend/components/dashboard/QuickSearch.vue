@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { PhMagnifyingGlass } from '@phosphor-icons/vue'
 import SourceBadge from '@/components/ui/SourceBadge.vue'
 import { useNotificationLink } from '@/composables/useNotificationLink'
@@ -11,10 +11,11 @@ interface Results { agents: Result[]; pullRequests: Result[]; tickets: Result[] 
 const DEBOUNCE_MS = 200
 const MIN_LENGTH = 2
 
+const open = ref(false)
 const query = ref('')
 const results = ref<Results | null>(null)
-const open = ref(false)
 const active = ref(0)
+const input = ref<HTMLInputElement>()
 const { openLink } = useNotificationLink()
 
 const groups = computed(() =>
@@ -33,6 +34,7 @@ let latest = 0
 watch(query, (value) => {
   clearTimeout(timer)
   if (value.trim().length < MIN_LENGTH) {
+    latest++
     results.value = null
     return
   }
@@ -43,59 +45,101 @@ watch(query, (value) => {
     if (asked !== latest) return
     results.value = found
     active.value = 0
-    open.value = true
   }, DEBOUNCE_MS)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 
-function choose(row: Result) {
+async function show() {
+  open.value = true
+  await nextTick()
+  input.value?.focus()
+}
+
+function close() {
   open.value = false
+  query.value = ''
+}
+
+function choose(row: Result) {
+  close()
   openLink(row.link)
 }
 
 function move(step: number) {
-  if (!rows.value.length) return
-  open.value = true
-  active.value = (active.value + step + rows.value.length) % rows.value.length
+  if (rows.value.length) active.value = (active.value + step + rows.value.length) % rows.value.length
 }
 </script>
 
 <template>
-  <div class="relative" @focusout="open = false" @focusin="open = Boolean(results)">
-    <label class="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 focus-within:border-accent">
-      <PhMagnifyingGlass :size="15" class="text-faint" />
-      <input
-        v-model="query"
-        type="search"
-        placeholder="Search agents, PRs and tickets"
-        aria-label="Search agents, PRs and tickets"
-        class="min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-faint"
-        @keydown.down.prevent="move(1)"
-        @keydown.up.prevent="move(-1)"
-        @keydown.enter.prevent="rows[active] && choose(rows[active])"
-        @keydown.esc="open = false"
-      />
-    </label>
-    <div v-if="open && results" role="listbox" aria-label="Search results" class="absolute inset-x-0 top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-lg border border-line bg-surface shadow-xl">
-      <p v-if="!rows.length" class="px-4 py-3 text-[13px] text-faint">No matches.</p>
-      <section v-for="group in groups" :key="group.label" :aria-label="group.label">
-        <h4 class="border-b border-line-soft bg-subtle px-4 py-1.5 text-[11px] font-medium tracking-[0.07em] text-faint uppercase">{{ group.label }}</h4>
-        <button
-          v-for="row in group.rows"
-          :key="row.id"
-          type="button"
-          role="option"
-          :aria-selected="rows[active] === row"
-          :class="['grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-2.5 border-b border-line-soft px-4 py-2 text-left', rows[active] === row ? 'bg-subtle' : 'hover:bg-subtle']"
-          @mousedown.prevent="choose(row)"
+  <div>
+    <button
+      type="button"
+      class="flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-[12.5px] text-faint hover:border-accent/50 hover:text-muted sm:w-56"
+      aria-label="Search agents, PRs and tickets"
+      aria-haspopup="dialog"
+      @click="show"
+    >
+      <PhMagnifyingGlass :size="14" />
+      <span class="hidden sm:inline">Search</span>
+    </button>
+
+    <Teleport to="body">
+      <Transition enter-active-class="transition-opacity duration-200 ease-out" enter-from-class="opacity-0" leave-active-class="transition-opacity duration-150 ease-in" leave-to-class="opacity-0">
+        <div v-if="open" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" @click="close" />
+      </Transition>
+      <Transition
+        enter-active-class="transition duration-200 ease-out"
+        enter-from-class="scale-95 opacity-0"
+        leave-active-class="transition duration-150 ease-in"
+        leave-to-class="scale-95 opacity-0"
+      >
+        <div
+          v-if="open"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search"
+          class="fixed inset-x-4 top-[15vh] z-50 mx-auto max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
+          @keydown.esc="close"
         >
-          <SourceBadge :tone="group.tone">{{ group.badge }}</SourceBadge>
-          <span class="grid min-w-0 gap-0.5">
-            <span class="truncate text-[13px] font-medium">{{ row.title }}</span>
-            <span class="truncate text-[12px] text-muted">{{ row.meta }}</span>
-          </span>
-        </button>
-      </section>
-    </div>
+          <label class="flex items-center gap-3 border-b border-line px-4 py-3.5">
+            <PhMagnifyingGlass :size="18" class="text-faint" />
+            <input
+              ref="input"
+              v-model="query"
+              type="search"
+              placeholder="Search agents, PRs and tickets…"
+              aria-label="Search agents, PRs and tickets"
+              class="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
+              @keydown.down.prevent="move(1)"
+              @keydown.up.prevent="move(-1)"
+              @keydown.enter.prevent="rows[active] && choose(rows[active])"
+            />
+          </label>
+          <div role="listbox" aria-label="Search results" class="max-h-[60vh] overflow-y-auto p-2">
+            <p v-if="!results" class="px-3 py-3 text-[13px] text-faint">Agents by title and summary, PRs and tickets by title and description.</p>
+            <p v-else-if="!rows.length" class="px-3 py-3 text-[13px] text-faint">No matches.</p>
+            <section v-for="group in groups" :key="group.label" :aria-label="group.label" class="mb-1">
+              <h4 class="px-3 pt-2 pb-1.5 font-mono text-[11px] tracking-[0.1em] text-faint uppercase">{{ group.label }}</h4>
+              <button
+                v-for="row in group.rows"
+                :key="row.id"
+                type="button"
+                role="option"
+                :aria-selected="rows[active] === row"
+                :class="['grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-2.5 rounded-md px-3 py-2 text-left', rows[active] === row ? 'bg-subtle' : 'hover:bg-subtle']"
+                @mouseenter="active = rows.indexOf(row)"
+                @click="choose(row)"
+              >
+                <SourceBadge :tone="group.tone">{{ group.badge }}</SourceBadge>
+                <span class="grid min-w-0 gap-0.5">
+                  <span class="truncate text-[13.5px] font-medium">{{ row.title }}</span>
+                  <span class="truncate text-[12px] text-muted">{{ row.meta }}</span>
+                </span>
+              </button>
+            </section>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </div>
 </template>

@@ -6,6 +6,7 @@ import { useNotificationLink } from '@/composables/useNotificationLink'
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  document.body.innerHTML = ''
 })
 
 const results = {
@@ -14,22 +15,37 @@ const results = {
   tickets: [{ id: 'APP-1', title: 'Video player freezes', meta: 'APP-1 · To Do', link: '/jira?ticket=APP-1' }],
 }
 
+async function openSearch() {
+  const search = mount(QuickSearch, { attachTo: document.body })
+  await search.find('button').trigger('click')
+  await flushPromises()
+  const input = document.querySelector<HTMLInputElement>('[role="dialog"] input')!
+  return { search, input }
+}
+
+async function type(input: HTMLInputElement, text: string) {
+  input.value = text
+  input.dispatchEvent(new Event('input'))
+  await vi.advanceTimersByTimeAsync(250)
+  await flushPromises()
+}
+
 describe('QuickSearch', () => {
-  it('searches as you type, groups the results and opens the chosen one in a drawer', async () => {
+  it('opens as a modal, searches as you type and opens the chosen result in a drawer', async () => {
     vi.useFakeTimers()
     const fetch = vi.fn(async () => new Response(JSON.stringify(results), { status: 200 }))
     vi.stubGlobal('fetch', fetch)
-    const search = mount(QuickSearch, { attachTo: document.body })
+    const { search, input } = await openSearch()
+    expect(document.activeElement).toBe(input)
 
-    await search.find('input').setValue('caption')
-    await vi.advanceTimersByTimeAsync(250)
-    await flushPromises()
+    await type(input, 'caption')
 
     expect(fetch).toHaveBeenCalledWith('/api/search?q=caption', expect.anything())
-    expect(search.findAll('[role="listbox"] h4').map((h) => h.text())).toEqual(['Pull requests', 'Tickets'])
+    expect([...document.querySelectorAll('[role="listbox"] h4')].map((h) => h.textContent)).toEqual(['Pull requests', 'Tickets'])
 
-    await search.find('input').trigger('keydown', { key: 'ArrowDown' })
-    await search.find('input').trigger('keydown', { key: 'Enter' })
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await flushPromises()
     expect(useNotificationLink().linked.value).toEqual({ type: 'ticket', key: 'APP-1', notificationId: undefined })
     search.unmount()
   })
@@ -38,11 +54,11 @@ describe('QuickSearch', () => {
     vi.useFakeTimers()
     const fetch = vi.fn()
     vi.stubGlobal('fetch', fetch)
-    const search = mount(QuickSearch)
+    const { search, input } = await openSearch()
 
-    await search.find('input').setValue('c')
-    await vi.advanceTimersByTimeAsync(250)
+    await type(input, 'c')
 
     expect(fetch).not.toHaveBeenCalled()
+    search.unmount()
   })
 })

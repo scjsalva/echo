@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, provide, ref } from 'vue'
 import { PhCoffee, PhGear } from '@phosphor-icons/vue'
 import BaseTooltip from '@/components/ui/BaseTooltip.vue'
+import QuickSearch from '@/components/dashboard/QuickSearch.vue'
 import AlertStack from './AlertStack.vue'
 import AttentionBanner from './AttentionBanner.vue'
 import AwayBanner from './AwayBanner.vue'
@@ -28,6 +29,8 @@ const props = withDefaults(defineProps<{
   showFirstRun?: boolean
   /** The page fills the screen itself (the Jira board), so only a little room is left below it. */
   fill?: boolean
+  /** Shows the search beside Echo's name. */
+  search?: boolean
 }>(), {
   trail: () => [],
   showFirstRun: true,
@@ -98,6 +101,7 @@ const iconLink = 'inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12
           <span class="text-faint">/</span>
           <h1 class="text-[15px] font-medium text-muted">{{ title }}</h1>
         </template>
+        <QuickSearch v-if="search" class="ml-2" />
       </nav>
 
       <div class="flex items-center gap-0.5 rounded-lg border border-line bg-surface p-[3px] sm:relative">
