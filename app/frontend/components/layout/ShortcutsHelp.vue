@@ -61,8 +61,8 @@ onBeforeUnmount(() => window.removeEventListener(HELP_EVENT, show))
       <div v-if="open" class="fixed inset-0 z-50 grid place-items-start bg-black/50 px-4 py-[6vh] backdrop-blur-sm" @click.self="open = false" @keydown.esc="open = false">
         <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabindex="-1" class="mx-auto grid max-h-[88vh] w-full max-w-3xl gap-4 overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-2xl" :ref="(el) => (el as HTMLElement | null)?.focus()">
           <h2 class="text-base font-semibold">Keyboard shortcuts</h2>
-          <div class="grid items-start gap-x-10 gap-y-5 sm:grid-cols-2">
-            <section v-for="group in GROUPS" :key="group.label" class="grid gap-1.5">
+          <div class="gap-x-10 sm:columns-2">
+            <section v-for="group in GROUPS" :key="group.label" class="mb-5 grid break-inside-avoid gap-1.5 last:mb-0">
               <h3 class="font-mono text-[11px] tracking-[0.1em] text-faint uppercase">{{ group.label }}</h3>
               <p v-for="row in group.keys" :key="row.label" class="flex items-center justify-between gap-3 text-[13px]">
                 {{ row.label }}
