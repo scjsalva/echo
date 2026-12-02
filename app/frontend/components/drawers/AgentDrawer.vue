@@ -150,6 +150,7 @@ const tiles = computed(() => [
       <BaseButton
         :disabled="Boolean(agent.terminalUnavailable)"
         :tooltip="agent.terminalUnavailable ?? 'Brings this session\'s Terminal tab to the front'"
+        data-shortcut="t"
         @click="focusTerminal(agent.id)"
       >
         <PhTerminalWindow :size="14" /> Show terminal

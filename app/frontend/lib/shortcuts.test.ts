@@ -43,6 +43,29 @@ describe('shortcuts', () => {
     expect(page).not.toHaveBeenCalled()
   })
 
+  it('in a drawer opened from a list, j and k open the next and previous item', () => {
+    document.body.innerHTML = '<button data-nav-row id="a"></button><button data-nav-row id="b"></button><div role="dialog" aria-modal="true"><button id="inside"></button></div>'
+    const b = vi.fn()
+    document.getElementById('b')!.onclick = b
+    document.getElementById('a')!.click()
+    document.getElementById('inside')!.focus()
+
+    press('j')
+
+    expect(b).toHaveBeenCalled()
+  })
+
+  it("a drawer keeps its keys to itself, while a menu lets the page have the rest", () => {
+    const page = vi.fn()
+    document.body.innerHTML = '<button data-shortcut="f" id="page"></button><div role="dialog" aria-modal="true"><button id="inside"></button></div>'
+    document.getElementById('page')!.onclick = page
+    document.getElementById('inside')!.focus()
+
+    press('f')
+
+    expect(page).not.toHaveBeenCalled()
+  })
+
   it('switches tabs with numbers', () => {
     document.body.innerHTML = '<div data-shortcut-tabs><button role="radio" id="one"></button><button role="radio" id="two"></button></div>'
     const second = vi.fn()

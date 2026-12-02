@@ -26,6 +26,15 @@ const GROUPS = [
       { keys: ['Esc'], label: 'Close' },
     ],
   },
+  {
+    label: 'In a drawer',
+    keys: [
+      { keys: ['j', 'k'], label: 'Next and previous item in the list' },
+      { keys: ['o'], label: 'Open on GitHub or in Jira' },
+      { keys: ['r'], label: 'Review the PR' },
+      { keys: ['t'], label: "Show the agent's terminal" },
+    ],
+  },
 ]
 
 const show = () => (open.value = true)

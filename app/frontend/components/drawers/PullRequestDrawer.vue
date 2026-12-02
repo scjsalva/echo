@@ -68,8 +68,8 @@ const reviewTone = (state: string) => (state === 'approved' ? 'ok' : state === '
     </template>
     <template #title>{{ pr.title }}</template>
     <template #actions>
-      <BaseButton variant="primary" :href="pr.url">Open on GitHub <PhArrowSquareOut :size="14" /></BaseButton>
-      <BaseButton :href="`/reviews/${pr.fullName ?? pr.key.split('#')[0]}/${pr.number}`" tooltip="Opens the diff to review it here, yourself or with Claude">
+      <BaseButton variant="primary" :href="pr.url" data-shortcut="o">Open on GitHub <PhArrowSquareOut :size="14" /></BaseButton>
+      <BaseButton :href="`/reviews/${pr.fullName ?? pr.key.split('#')[0]}/${pr.number}`" data-shortcut="r" tooltip="Opens the diff to review it here, yourself or with Claude">
         <PhGitDiff :size="14" /> Review
       </BaseButton>
       <BaseButton v-if="pr.jiraKey" :disabled="loadingTicket" tooltip="Opens the Jira ticket named in the title" @click="openTicket(pr.jiraKey)">

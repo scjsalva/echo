@@ -118,7 +118,7 @@ function openRelated(item: JiraRelatedTicket) {
     </template>
     <template #title>{{ ticket.title }}</template>
     <template #actions>
-      <BaseButton variant="primary" :href="ticket.url">Open in Jira <PhArrowSquareOut :size="14" /></BaseButton>
+      <BaseButton variant="primary" :href="ticket.url" data-shortcut="o">Open in Jira <PhArrowSquareOut :size="14" /></BaseButton>
       <BaseButton v-if="pr" @click="open({ type: 'pullRequest', key: pr.key })">PR #{{ pr.number }}</BaseButton>
       <BaseButton v-if="!live.assignee" :disabled="assigning" tooltip="Assigns it to you in Jira" @click="assign(true)"><PhUserPlus :size="14" /> Assign to me</BaseButton>
       <BaseButton v-else-if="live.assignedToMe" :disabled="assigning" tooltip="Takes you off it in Jira, leaving it unassigned" @click="assign(false)"><PhUserMinus :size="14" /> Unassign</BaseButton>
