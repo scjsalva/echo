@@ -74,7 +74,7 @@ describe('QuickSearch', () => {
     await search.find('button').trigger('click')
     await flushPromises()
     expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')!.value).toBe('caption')
-    expect(document.querySelectorAll('[role="option"]')).toHaveLength(2)
+    expect(document.querySelectorAll('[role="option"]')).toHaveLength(3)
     search.unmount()
   })
 
@@ -87,6 +87,28 @@ describe('QuickSearch', () => {
     await type(input, 'c')
 
     expect(fetch).not.toHaveBeenCalledWith('/api/search?q=c', expect.anything())
+    search.unmount()
+  })
+
+  it("searches all of Jira for what isn't synced, and opens it in a drawer", async () => {
+    vi.useFakeTimers()
+    const ticket = { key: 'APP-9', url: 'https://jira/browse/APP-9', title: 'Old caption bug', type: 'Bug', status: 'Done', category: 'done' }
+    const fetch = vi.fn(async (url: string) =>
+      new Response(JSON.stringify(url.startsWith('/api/jira/search') ? { items: [ticket], more: false } : { ...results, pullRequests: [], tickets: [] }), { status: 200 }),
+    )
+    vi.stubGlobal('fetch', fetch)
+    const { search, input } = await openSearch()
+
+    await type(input, 'APP-9')
+    expect(document.querySelector('[role="listbox"]')!.textContent).toContain('No matches among what Echo has synced.')
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await flushPromises()
+
+    expect(fetch).toHaveBeenCalledWith('/api/jira/search?q=APP-9', expect.anything())
+    expect([...document.querySelectorAll('[role="listbox"] h4')].map((h) => h.textContent)).toEqual(['From all of Jira'])
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    await flushPromises()
+    expect(useNotificationLink().linked.value).toEqual({ type: 'ticket', key: 'APP-9', ticket })
     search.unmount()
   })
 

@@ -4,8 +4,9 @@ import { PhMagnifyingGlass } from '@phosphor-icons/vue'
 import SourceBadge from '@/components/ui/SourceBadge.vue'
 import { useNotificationLink } from '@/composables/useNotificationLink'
 import { request } from '@/lib/api'
+import type { JiraTicket } from '@/types/dashboard'
 
-interface Result { id: string; title: string; meta: string; link: string; summary?: string; expected?: string }
+interface Result { id: string; title: string; meta: string; link: string; summary?: string; expected?: string; ticket?: JiraTicket }
 interface Results { agents: Result[]; pullRequests: Result[]; tickets: Result[]; work: Result[] }
 
 const DEBOUNCE_MS = 200
@@ -15,9 +16,12 @@ const open = ref(false)
 const query = ref('')
 const results = ref<Results | null>(null)
 const picks = ref<Result[]>([])
+// A live search of all of Jira, for what isn't synced; asked for per query.
+const jira = ref<{ query: string; rows: Result[] | null; error?: string } | null>(null)
+const SEARCH_JIRA: Result = { id: 'search-jira', title: '', meta: '', link: '' }
 const active = ref(0)
 const input = ref<HTMLInputElement>()
-const { openLink } = useNotificationLink()
+const { linked, openLink } = useNotificationLink()
 
 const groups = computed(() =>
   (results.value
@@ -26,16 +30,19 @@ const groups = computed(() =>
         { label: 'Pull requests', badge: 'PR', tone: 'default' as const, rows: results.value.pullRequests },
         { label: 'Tickets', badge: 'Jira', tone: 'jira' as const, rows: results.value.tickets },
         { label: 'Find me work', badge: 'Jira', tone: 'jira' as const, rows: results.value.work },
+        { label: 'From all of Jira', badge: 'Jira', tone: 'jira' as const, rows: jira.value?.rows ?? [] },
       ]
     : [{ label: 'Pick up next', badge: 'Jira', tone: 'jira' as const, rows: picks.value }]
   ).filter((group) => group.rows.length),
 )
-const rows = computed(() => groups.value.flatMap((group) => group.rows))
+const offerJira = computed(() => Boolean(results.value) && !jira.value)
+const rows = computed(() => [...groups.value.flatMap((group) => group.rows), ...(offerJira.value ? [SEARCH_JIRA] : [])])
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let latest = 0
 watch(query, (value) => {
   clearTimeout(timer)
+  jira.value = null
   if (value.trim().length < MIN_LENGTH) {
     latest++
     results.value = null
@@ -83,9 +90,29 @@ function shortcut(event: KeyboardEvent) {
 onMounted(() => document.addEventListener('keydown', shortcut))
 onBeforeUnmount(() => document.removeEventListener('keydown', shortcut))
 
+async function searchJira() {
+  const asked = query.value.trim()
+  jira.value = { query: asked, rows: null }
+  try {
+    const { items } = await request<{ items: JiraTicket[] }>('GET', `/api/jira/search?${new URLSearchParams({ q: asked })}`)
+    if (jira.value?.query !== asked) return
+    jira.value = {
+      query: asked,
+      rows: items.map((t) => ({ id: `jira-${t.key}`, title: t.title, meta: [t.key, t.status].filter(Boolean).join(' · '), link: '', ticket: t })),
+    }
+    active.value = Math.max(rows.value.findIndex((row) => row.ticket), 0)
+  } catch (error) {
+    if (jira.value?.query !== asked) return
+    jira.value = { query: asked, rows: [], error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+// Tickets from Jira's search aren't synced, so the drawer is handed the ticket itself.
 function choose(row: Result) {
+  if (row === SEARCH_JIRA) return searchJira()
   close()
-  openLink(row.link)
+  if (row.ticket) linked.value = { type: 'ticket', key: row.ticket.key, ticket: row.ticket }
+  else openLink(row.link)
 }
 
 function move(step: number) {
@@ -142,7 +169,7 @@ function move(step: number) {
           </label>
           <div role="listbox" aria-label="Search results" class="max-h-[60vh] overflow-y-auto p-2">
             <p v-if="!results && !picks.length" class="px-3 py-3 text-[13px] text-faint">Agents by title and summary, PRs and tickets by title and description.</p>
-            <p v-else-if="!rows.length" class="px-3 py-3 text-[13px] text-faint">No matches.</p>
+            <p v-else-if="results && !groups.length && !jira?.rows?.length" class="px-3 py-3 text-[13px] text-faint">No matches among what Echo has synced.</p>
             <section v-for="group in groups" :key="group.label" :aria-label="group.label" class="mb-1">
               <h4 class="px-3 pt-2 pb-1.5 font-mono text-[11px] tracking-[0.1em] text-faint uppercase">{{ group.label }}</h4>
               <button
@@ -164,6 +191,20 @@ function move(step: number) {
                 </span>
               </button>
             </section>
+            <p v-if="jira && !jira.rows" class="px-3 py-2 text-[13px] text-faint">Searching Jira…</p>
+            <p v-else-if="jira?.error" class="px-3 py-2 text-[13px] text-bad">Couldn't search Jira: {{ jira.error }}</p>
+            <p v-else-if="jira && !jira.rows?.length" class="px-3 py-2 text-[13px] text-faint">Jira has nothing matching “{{ jira.query }}” either.</p>
+            <button
+              v-if="offerJira"
+              type="button"
+              role="option"
+              :aria-selected="rows[active] === SEARCH_JIRA"
+              :class="['flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13px] text-muted', rows[active] === SEARCH_JIRA ? 'bg-subtle' : 'hover:bg-subtle']"
+              @mouseenter="active = rows.indexOf(SEARCH_JIRA)"
+              @click="choose(SEARCH_JIRA)"
+            >
+              <PhMagnifyingGlass :size="14" /> Search all of Jira for “{{ query.trim() }}”
+            </button>
             <a v-if="!results && picks.length" href="/jira/work" class="block px-3 pt-1 pb-2 text-[12.5px] text-accent hover:underline">See everything that's up for grabs →</a>
           </div>
         </div>
